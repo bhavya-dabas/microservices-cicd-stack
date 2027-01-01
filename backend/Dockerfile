@@ -1,53 +1,17 @@
-# Stage 1: Install dependencies
-#FROM node:16-alpine as installer
-
-#WORKDIR /app
-#COPY package.json package-lock.json ./
-#RUN npm ci
-#COPY . .
-
-# Stage 2: Run
-#FROM node:16-alpine
-
-#WORKDIR /app
-#COPY --from=installer /app .
-
-# Create logs directory
-#RUN mkdir -p /app/logs/combined /app/logs/error
-
-#ENV NODE_ENV=production
-#EXPOSE 3000
-
-#CMD ["node", "app.js"]
-
-
-
-# Stage 1: Builder - Install dependencies
-FROM node:16-alpine AS builder
-
+# Stage 1: install production dependencies only
+FROM node:24-alpine AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
-# Install only production dependencies
-ENV NODE_ENV=production
-RUN npm ci --only=production
-COPY . .
-# Create logs directories
-RUN mkdir -p /app/logs/combined /app/logs/error
+RUN npm ci --omit=dev
 
-# Stage 2: Production - Use distroless image
-FROM gcr.io/distroless/nodejs:16
-
+# Stage 2: distroless image, with no shell or package manager, run as non-root
+FROM gcr.io/distroless/nodejs24-debian12:nonroot
 WORKDIR /app
-# Copy only essential files
-COPY --from=builder /app/package.json /app/package-lock.json ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/app.js ./
-COPY --from=builder /app/config ./config
-COPY --from=builder /app/models ./models
-COPY --from=builder /app/routes ./routes
-COPY --from=builder /app/logs ./logs
-
-ENV NODE_ENV=production
+ENV NODE_ENV=production PORT=3000
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY package.json ./
+COPY src ./src
 EXPOSE 3000
-
-CMD ["app.js"]
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
+  CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/api/health/ready').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["src/server.js"]

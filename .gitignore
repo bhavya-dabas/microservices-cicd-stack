@@ -1,0 +1,17 @@
+node_modules/
+build/
+coverage/
+*.log
+logs/
+
+# Secrets: only the .example file belongs in Git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+certs/
+
+.DS_Store
+.deployed-tag

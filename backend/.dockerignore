@@ -1,10 +1,4 @@
-node_modules
-npm-debug.log
-Dockerfile
-.git
-.gitignore
-*.md
-tests
-__tests__
-coverage
-*.log
+*
+!package.json
+!package-lock.json
+!src

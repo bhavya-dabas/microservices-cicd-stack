@@ -1,41 +1,36 @@
-name: CD - Deploy to VM
+name: Deploy
 
+# Started by hand, because the hackathon server this was built for is gone.
+# Needs the secrets VM_HOST, VM_USER, VM_SSH_KEY and VM_KNOWN_HOSTS, and a
+# server prepared as described in the README.
 on:
-  workflow_run:
-    workflows: ["CI/CD - Build and Push Docker Images"]
-    types:
-      - completed
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Commit SHA of a published image
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: deploy
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-
     steps:
-      - name: SSH into server and deploy
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ secrets.VM_HOST }}
-          username: ${{ secrets.VM_USER }}
-          key: ${{ secrets.VM_SSH_KEY }}
-          script: |
-            cd /home/${{ secrets.VM_USER }}/mern-app
-
-            echo "Pulling latest images..."
-            docker-compose pull
-
-            echo "Rebuilding and restarting containers..."
-            docker-compose up -d
-
-            echo "Waiting for NGINX to stabilize..."
-            sleep 15
-
-            echo "Running health check..."
-            STATUS=$(curl -o /dev/null -s -w "%{http_code}\n" https://${{ secrets.DOMAIN_NAME }})
-            if [ "$STATUS" == "502" ]; then
-              echo "Health check failed (502 Bad Gateway). Rolling back..."
-              docker-compose down
-              exit 1
-            else
-              echo "Health check passed! App is live at https://${{ secrets.DOMAIN_NAME }}"
-            fi
+      - name: Run the deploy script on the server
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "Not a full commit SHA"; exit 1; }
+          umask 077
+          mkdir -p ~/.ssh
+          echo "$VM_SSH_KEY" > ~/.ssh/id_deploy
+          echo "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_deploy "$VM_USER@$VM_HOST" \
+            "cd microservices-cicd-stack && git fetch --quiet origin && git checkout --quiet $IMAGE_TAG && ./scripts/deploy.sh $IMAGE_TAG"
