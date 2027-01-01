@@ -7,6 +7,7 @@ const request = require("supertest");
 
 const { createApp } = require("../src/app");
 const { loadConfig } = require("../src/config");
+const User = require("../src/user");
 
 const env = { JWT_SECRET: "x".repeat(32), MONGO_URI: "mongodb://unused" };
 const logger = pino({ level: "silent" });
@@ -52,6 +53,18 @@ describe("without a database", () => {
         .set("authorization", header)
         .expect(401);
     }
+  });
+
+  test("a database error gives a 500 without details, and the API survives", async (t) => {
+    t.mock.method(User, "create", async () => {
+      throw new Error("connection lost to mongo:27017");
+    });
+    const app = newApp();
+    await request(app)
+      .post("/api/user/signup")
+      .send({ name: "Asha", email: "asha@example.com", password: "Str0ng!pass" })
+      .expect(500, { error: "Something went wrong." });
+    await request(app).get("/api/health/live").expect(200);
   });
 
   test("login is limited to 10 attempts a minute", async () => {

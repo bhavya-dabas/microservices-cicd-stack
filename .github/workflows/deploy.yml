@@ -33,4 +33,4 @@ jobs:
           echo "$VM_SSH_KEY" > ~/.ssh/id_deploy
           echo "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
           ssh -i ~/.ssh/id_deploy "$VM_USER@$VM_HOST" \
-            "cd microservices-cicd-stack && git fetch --quiet origin && git checkout --quiet $IMAGE_TAG && ./scripts/deploy.sh $IMAGE_TAG"
+            "cd microservices-cicd-stack && git fetch --quiet origin && ./scripts/deploy.sh $IMAGE_TAG"

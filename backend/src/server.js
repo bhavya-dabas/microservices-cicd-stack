@@ -8,7 +8,11 @@ const logger = pino();
 
 async function main() {
   const config = loadConfig();
-  await mongoose.connect(config.mongoUri);
+  // Without these, a request made while the database is down waits 30 seconds.
+  await mongoose.connect(config.mongoUri, {
+    serverSelectionTimeoutMS: 5000,
+    bufferTimeoutMS: 5000,
+  });
   // Builds the unique email index before any sign-up can arrive.
   await mongoose.connection.syncIndexes();
 

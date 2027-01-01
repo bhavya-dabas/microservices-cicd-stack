@@ -30,8 +30,9 @@ flowchart LR
   capabilities.
 - **Health checks that mean something.** The API reports ready only when it can
   reach the database, and containers start in that order.
-- **No secrets in Git.** A script generates them into an ignored `.env` file,
-  and the stack refuses to start without them.
+- **Secrets stay out of the code.** A script generates them into an ignored
+  `.env` file, and the stack refuses to start without them. (Early commits
+  contain sample values, so always generate your own.)
 
 ## Run it
 
@@ -40,10 +41,13 @@ You need Docker with Compose 2.24 or later.
 ```bash
 git clone https://github.com/bhavya-dabas/microservices-cicd-stack.git
 cd microservices-cicd-stack
-./scripts/init-env.sh                  # creates .env with random secrets
+./scripts/init-env.sh
 docker compose up --build --wait
-./scripts/smoke-test.sh                # optional: checks every layer
+./scripts/smoke-test.sh
 ```
+
+`init-env.sh` creates `.env` with random secrets. `smoke-test.sh` is optional
+and checks every layer from outside.
 
 Open <http://localhost:8080>. To stop, run `docker compose down`, and add
 `--volumes` to delete the data too.
@@ -64,8 +68,9 @@ flowchart LR
 tested to GitHub Container Registry.
 
 [`deploy.sh`](scripts/deploy.sh) starts the chosen version and waits for its
-health checks. If they fail, it starts the previous version again and exits
-with an error. You can see this on your own machine:
+health checks. If they fail, it starts the previous version again, with that
+version's Compose files, and exits with an error. To see this on your own
+machine, build a working version and one whose API exits at once:
 
 ```bash
 docker compose down
@@ -73,28 +78,36 @@ image=ghcr.io/bhavya-dabas/microservices-cicd-stack
 mkdir -p certs
 openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj /CN=localhost \
   -keyout certs/privkey.pem -out certs/fullchain.pem
-chmod 644 certs/privkey.pem            # throwaway key, readable by the container
+chmod 644 certs/privkey.pem
 
-# "good" is the build from above. "broken" is an API that exits at once.
-for part in backend frontend; do
-  docker tag $image-$part:local $image-$part:good
-  docker tag $image-$part:local $image-$part:broken
+for part in proxy backend frontend; do
+  docker tag "${image}-${part}:local" "${image}-${part}:good"
+  docker tag "${image}-${part}:local" "${image}-${part}:broken"
 done
-printf "FROM $image-backend:local\nCMD [\"-e\", \"process.exit(1)\"]\n" \
-  | docker build -t $image-backend:broken -
+printf 'FROM %s-backend:local\nCMD ["-e", "process.exit(1)"]\n' "$image" \
+  | docker build -t "${image}-backend:broken" -
 
 SKIP_PULL=1 ./scripts/deploy.sh good
-SKIP_PULL=1 ./scripts/deploy.sh broken     # ends with "Rolled back to good."
+SKIP_PULL=1 ./scripts/deploy.sh broken
 ```
+
+The last command ends with "Rolled back to good." These commands use ports 80
+and 443, and a throwaway certificate.
 
 ## Deploy to a server
 
 1. On a Linux server with Docker, clone this repository into the deploy user's
    home folder and run `./scripts/init-env.sh`.
-2. Get a certificate, for example with Certbot. Put `fullchain.pem` and
-   `privkey.pem` in `certs/`, or set `TLS_CERT_DIR` in `.env`. The proxy runs
-   as user 101 and must be able to read them.
-3. Make the two published images public, or log the server in to `ghcr.io`.
+2. Get a certificate. This also sets up renewal, which stops the proxy for a
+   few seconds because Certbot needs port 80:
+
+   ```bash
+   sudo certbot certonly --standalone -d example.com \
+     --pre-hook "docker stop microservices-cicd-stack-proxy-1 || true" \
+     --deploy-hook "$PWD/scripts/install-cert.sh" \
+     --post-hook "docker start microservices-cicd-stack-proxy-1 || true"
+   ```
+3. Make the three published images public, or log the server in to `ghcr.io`.
 4. Add the secrets `VM_HOST`, `VM_USER`, `VM_SSH_KEY` and `VM_KNOWN_HOSTS` to
    the repository, then run the **Deploy** workflow with a commit SHA.
 
@@ -114,13 +127,13 @@ Send the token as `Authorization: Bearer <token>`.
 ## Develop
 
 ```bash
-# API tests. The database tests are skipped unless TEST_MONGO_URI is set.
 docker run -d --rm --name test-mongo -p 27017:27017 mongo:7.0
-cd backend && npm ci && TEST_MONGO_URI=mongodb://localhost:27017 npm test
-
-# Frontend tests
-cd frontend && npm ci && npm test
+(cd backend && npm ci && TEST_MONGO_URI=mongodb://localhost:27017 npm test)
+docker stop test-mongo
+(cd frontend && npm ci && npm test)
 ```
+
+Without `TEST_MONGO_URI`, the API tests that need a database are skipped.
 
 ## Limits
 

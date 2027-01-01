@@ -75,4 +75,4 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - if: github.event_name == 'push'
-        run: docker compose push backend frontend
+        run: docker compose push proxy backend frontend
