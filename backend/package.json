@@ -1,35 +1,30 @@
 {
-  "name": "mern-docker-nginx-backend",
-  "version": "1.0.0",
-  "description": "Backend application built using Node JS & Express JS",
-  "main": "app.js",
+  "name": "microservices-cicd-stack-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Authentication API built with Express and MongoDB",
+  "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start-prod": "NODE_ENV=production pm2 start app.js",
-    "scan": "auditjs ossi"
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
   },
-  "author": "Karan Jagtiani",
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT",
   "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "cors": "^2.8.5",
-    "dotenv": "^16.0.1",
-    "express": "^4.18.1",
-    "express-rate-limit": "^6.4.0",
-    "express-session": "^1.17.3",
-    "express-winston": "^4.2.0",
-    "helmet": "^5.1.0",
-    "joi": "^17.6.0",
-    "jsonwebtoken": "^8.5.1",
-    "lodash": "^4.17.21",
-    "mongoose": "^6.4.2",
-    "passport": "^0.6.0",
-    "passport-jwt": "^4.0.0",
-    "winston": "^3.8.1",
-    "winston-daily-rotate-file": "^4.7.1"
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "joi": "^18.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.14.2",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0"
   },
   "devDependencies": {
-    "auditjs": "^4.0.37",
-    "nodemon": "^2.0.18"
+    "supertest": "^7.3.2"
   }
 }

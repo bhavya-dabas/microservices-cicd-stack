@@ -1,0 +1,13 @@
+.narrow {
+  max-width: 26rem;
+}
+
+.navbar a:not(.navbar-brand),
+.navbar .btn-link {
+  color: #ced4da;
+  text-decoration: none;
+}
+
+.navbar a.active:not(.navbar-brand) {
+  color: #fff;
+}

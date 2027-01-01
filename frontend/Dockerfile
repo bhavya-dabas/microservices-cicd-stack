@@ -1,41 +1,17 @@
-# Stage 1: Build
-#FROM node:16-alpine as builder
-
-#WORKDIR /app
-#COPY package.json package-lock.json ./
-#RUN npm ci
-#COPY . .
-#RUN npm run build
-
-# Stage 2: Run
-#FROM nginx:alpine
-#COPY --from=builder /app/build /usr/share/nginx/html
-#COPY nginx.conf /etc/nginx/conf.d/default.conf
-#EXPOSE 80
-#CMD ["nginx", "-g", "daemon off;"]
-
-
-
-
-
-# Stage 1: Builder - Install dependencies and build
-FROM node:16-alpine AS builder
-
+# Stage 1: build the React app
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-# Install only production dependencies
-ENV NODE_ENV=production
-RUN npm ci --only=production
-COPY . .
+RUN npm ci
+COPY public ./public
+COPY src ./src
+COPY index.html vite.config.js ./
 RUN npm run build
 
-# Stage 2: Production - Use nginx alpine
-FROM nginx:alpine
-
-WORKDIR /usr/share/nginx/html
-# Copy built assets and nginx config
-COPY --from=builder /app/build .
+# Stage 2: serve the static files as a non-root user
+FROM nginxinc/nginx-unprivileged:1.28-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+COPY --from=build /app/build /usr/share/nginx/html
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --retries=3 \
+  CMD wget -q --spider http://127.0.0.1:8080/ || exit 1

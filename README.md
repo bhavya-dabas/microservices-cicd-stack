@@ -1,226 +1,159 @@
-**video link-** https://drive.google.com/drive/folders/1PTG5pkvtW6qDUqfMwOdmwO7SV-j5WHCA?usp=sharing
-
-
-**DevOps003-AceCloud - Microservices with CI/CD**
-
-A modernized microservices application demonstrating containerization, orchestration, automated deployment, and image size optimization using distroless images.
-Live Demo: https://devops003.theacecloud.co
-Table of Contents
-
-Features
-Prerequisites
-Local Development
-Production Deployment
-Architecture
-Static IP Implementation
-Image Size Optimization with Distroless
-CI/CD Pipeline
-Documentation
-License
-
-**Features**
-
-Containerized microservices: React frontend, Node.js backend, MongoDB
-Docker Compose orchestration with static IP assignment
-NGINX ingress with TLS termination for secure traffic
-Automated CI/CD pipeline using GitHub Actions
-Health monitoring endpoints for service reliability
-Optimized Docker images using distroless for minimal size and enhanced security
-Production-ready logging and error handling
-
-**Prerequisites**
-
-Docker: Version 20.10 or higher
-Docker Compose: Version 2.0 or higher
-Node.js: Version 16 or higher (for local development)
-Certbot: For generating Let's Encrypt certificates in production
-Git: For cloning the repository
-Server Access: A cloud server with a public IP for production deployment
-DNS Configuration: A domain with an A record pointing to the server IP
-
-**Local Development**
-
-Clone the Repository:
-git clone https://github.com/bhavya-dabas/DevOps003-AceCloud.git
-cd DevOps003-AceCloud
-
-
-Set Up Environment Variables:
-
-Copy the example environment file:cp .env.example .env
-
-
-Update .env with appropriate values (e.g., MongoDB credentials, API keys).
-
-
-Start Services:
-
-Use the development compose file to build and run containers:docker-compose -f docker-compose.dev.yml up -d --build
-
-
-The --build flag ensures images are built fresh.
-
-
-**Access Services**:
-
-Frontend: http://localhost:8080
-Backend API: http://localhost:3000/api
-MongoDB: mongodb://root:example@localhost:27017
-Verify services are running:docker-compose ps
-
-
-
-
-Stop Services:
-docker-compose -f docker-compose.dev.yml down
-
-
-
- **Production Deployment**
-
-**Set Up Server:**
-
-Provision a cloud server (e.g., AWS EC2, DigitalOcean Droplet).
-Install Docker, Docker Compose, and Certbot.
-
-
-Configure DNS:
-
-Create an A record for devops003.theacecloud.co pointing to your server’s public IP.
-
-
-**Generate TLS Certificates:**
-
-Use Certbot to obtain Let's Encrypt certificates:sudo certbot certonly --standalone -d devops003.theacecloud.co
-
-
-Certificates are stored at /etc/letsencrypt/live/devops003.theacecloud.co.
-
-
-**Set Up Environment Variables:**
-
-Copy .env.example to .env on the server and configure production values.
-Ensure sensitive values (e.g., MONGO_URI, JWT_SECRET) are secure.
-
-
-**Deploy Services:**
-
-Use the production compose file:docker-compose -f docker-compose.prod.yml up -d --build
-
-
-Access the application at https://devops003.theacecloud.co.
-
-
-Monitor Logs:
-
-Check container logs for debugging:docker-compose logs backend
-docker-compose logs frontend
-
-
-
-
-
-**Architecture**
-**Service Structure**
-User → NGINX (TLS Termination, Port 443)
-      ├─ Frontend (React, Port 80)
-      └─ Backend (Node.js, Port 3000) → MongoDB (Port 27017)
-
-**Network Configuration**
-
-Docker Network: Custom bridge network (app_net) with subnet 172.20.0.0/16.
-Communication: Services communicate internally via Docker network.
-External Access: Only NGINX is exposed to the public (ports 80, 443).
-Security: TLS termination at NGINX ensures encrypted traffic.
-
-Static IP Implementation
-The backend service uses a static IP (172.20.0.10) to ensure:
-
-Predictable Service Discovery: Consistent IP for frontend-to-backend communication.
-Stable Routing: Fixed IP simplifies NGINX proxy configuration.
-Reliable Database Access: MongoDB connections remain stable.
-
-Configured in docker-compose.yml:
-networks:
-  app_net:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.20.0.0/16
-
-services:
-  backend:
-    networks:
-      app_net:
-        ipv4_address: 172.20.0.10
-
-Image Size Optimization with Distroless
-To reduce Docker image sizes and enhance security, the project uses distroless images for production:
-Why Distroless?
-
-Minimal Footprint: Distroless images contain only the application and its runtime dependencies, excluding shells, package managers, and unnecessary tools.
-Security: Reduced attack surface by eliminating utilities that could be exploited.
-Size Reduction:
-Backend: Reduced from ~155MB (node:16-alpine) to ~135MB (gcr.io/distroless/nodejs:16).
-
-
-Implementation
-
-Backend Dockerfile:
-
-Uses multi-stage build with node:16-alpine for building and gcr.io/distroless/nodejs:16 for production.
-Installs only production dependencies (npm ci --only=production).
-Copies only essential files (e.g., app.js, node_modules, config, routes, models).
-
-
-Frontend Dockerfile:
-
-Uses node:16-alpine for building and nginx:alpine for production (distroless nginx unavailable).
-Optimizes build with npm ci --only=production and NODE_ENV=production.
-
-
-Production Dependencies: Ensures package.json separates devDependencies (e.g., testing libraries moved to devDependencies).
-Build Optimization: Uses NODE_ENV=production for minified frontend builds.
-
-
-
-**Results**
-
-Backend: ~20MB, secure and minimal with distroless.
-Security: No shells or package managers in production images.
-
-CI/CD Pipeline
-The CI/CD pipeline is implemented using GitHub Actions with three workflows:
-
-build-and-push.yml: Builds Docker images, tags them, and pushes to a container registry.
-ci-checks.yml: Runs linting, unit tests, and security scans on code changes.
-deploy.yml: Deploys images to production via SSH, updating running containers.
-
-**Workflow Details**
-
-Trigger: Workflows run on push or pull request to the main branch.
-Steps:
-Build: Compiles images with optimized Dockerfiles.
-Test: Executes tests and vulnerability scans (e.g., Trivy for container images).
-Push: Stores images in a registry (e.g., Docker Hub, GitHub Container Registry).
-Deploy: Pulls images on the production server and updates services.
-
-**github action workflows**
-build-and-push.yml
-ci-checks.yml
-deploy.yml
-
-Rollback:git revert HEAD
-git push origin main
-
-
-
-Documentation
-
-Environment Variables: Details on configuring .env files.
-API Endpoints: Backend API specifications.
-Architecture Decisions: Rationale for technical choices.
-Troubleshooting Guide: Common issues and solutions.
-
-License
-MIT License - See LICENSE for details.
+# Microservices CI/CD Stack
+
+[![CI](https://github.com/bhavya-dabas/microservices-cicd-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/bhavya-dabas/microservices-cicd-stack/actions/workflows/ci.yml)
+
+A React frontend, an Express API and MongoDB behind an NGINX proxy. The app
+itself is a small sign-up and login demo. The focus is on packaging it in
+hardened containers, testing the whole stack on every change, and deploying it
+with an automatic rollback.
+
+![Home page showing that the API and database are healthy](docs/home.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+    user([Browser]) -->|HTTP or HTTPS| proxy[NGINX proxy]
+    subgraph web [web network]
+        proxy -->|/| frontend[React files<br>served by NGINX]
+        proxy -->|/api/| backend[Express API]
+    end
+    subgraph data [data network, no outside access]
+        backend --> mongo[(MongoDB)]
+    end
+```
+
+- **One way in.** Only the proxy publishes ports. MongoDB is on an internal
+  network that the proxy and frontend cannot reach.
+- **Small attack surface.** The API runs on a distroless image: no shell, no
+  package manager, a non-root user, a read-only file system and no Linux
+  capabilities.
+- **Health checks that mean something.** The API reports ready only when it can
+  reach the database, and containers start in that order.
+- **Secrets stay out of the code.** A script generates them into an ignored
+  `.env` file, and the stack refuses to start without them. (Early commits
+  contain sample values, so always generate your own.)
+
+## Run it
+
+You need Docker with Compose 2.24 or later.
+
+```bash
+git clone https://github.com/bhavya-dabas/microservices-cicd-stack.git
+cd microservices-cicd-stack
+./scripts/init-env.sh
+docker compose up --build --wait
+./scripts/smoke-test.sh
+```
+
+`init-env.sh` creates `.env` with random secrets. `smoke-test.sh` is optional
+and checks every layer from outside.
+
+Open <http://localhost:8080>. To stop, run `docker compose down`, and add
+`--volumes` to delete the data too.
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    push[Push or<br>pull request] --> tests[API and<br>frontend tests]
+    tests --> stack[Build the stack<br>and smoke-test it]
+    stack -->|main only| registry[Publish images<br>tagged by commit]
+    registry -->|started by hand| deploy[Deploy]
+    deploy -->|healthy| done([Live])
+    deploy -->|unhealthy| rollback([Previous version<br>restored])
+```
+
+[`ci.yml`](.github/workflows/ci.yml) publishes the same images it has just
+tested to GitHub Container Registry.
+
+[`deploy.sh`](scripts/deploy.sh) starts the chosen version and waits for its
+health checks. If they fail, it starts the previous version again, with that
+version's Compose files, and exits with an error. To see this on your own
+machine, build a working version and one whose API exits at once:
+
+```bash
+docker compose down
+image=ghcr.io/bhavya-dabas/microservices-cicd-stack
+mkdir -p certs
+openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj /CN=localhost \
+  -keyout certs/privkey.pem -out certs/fullchain.pem
+chmod 644 certs/privkey.pem
+
+for part in proxy backend frontend; do
+  docker tag "${image}-${part}:local" "${image}-${part}:good"
+  docker tag "${image}-${part}:local" "${image}-${part}:broken"
+done
+printf 'FROM %s-backend:local\nCMD ["-e", "process.exit(1)"]\n' "$image" \
+  | docker build -t "${image}-backend:broken" -
+
+SKIP_PULL=1 ./scripts/deploy.sh good
+SKIP_PULL=1 ./scripts/deploy.sh broken
+```
+
+The last command ends with "Rolled back to good." These commands use ports 80
+and 443, and a throwaway certificate.
+
+## Deploy to a server
+
+1. On a Linux server with Docker, clone this repository into the deploy user's
+   home folder and run `./scripts/init-env.sh`.
+2. Get a certificate. This also sets up renewal, which stops the proxy for a
+   few seconds because Certbot needs port 80:
+
+   ```bash
+   sudo certbot certonly --standalone -d example.com \
+     --pre-hook "docker stop microservices-cicd-stack-proxy-1 || true" \
+     --deploy-hook "$PWD/scripts/install-cert.sh" \
+     --post-hook "docker start microservices-cicd-stack-proxy-1 || true"
+   ```
+3. Make the three published images public, or log the server in to `ghcr.io`.
+4. Add the secrets `VM_HOST`, `VM_USER`, `VM_SSH_KEY` and `VM_KNOWN_HOSTS` to
+   the repository, then run the **Deploy** workflow with a commit SHA.
+
+## API
+
+| Method and path | Needs login | Purpose |
+| --- | --- | --- |
+| `POST /api/user/signup` | No | Create an account |
+| `POST /api/user/login` | No | Get a token that lasts one hour |
+| `GET /api/user/profile` | Yes | Read your own account |
+| `POST /api/user/update-password` | Yes | Change your password |
+| `GET /api/health/live` | No | The process is running |
+| `GET /api/health/ready` | No | The process can reach the database |
+
+Send the token as `Authorization: Bearer <token>`.
+
+## Develop
+
+```bash
+docker run -d --rm --name test-mongo -p 27017:27017 mongo:7.0
+(cd backend && npm ci && TEST_MONGO_URI=mongodb://localhost:27017 npm test)
+docker stop test-mongo
+(cd frontend && npm ci && npm test)
+```
+
+Without `TEST_MONGO_URI`, the API tests that need a database are skipped.
+
+## Limits
+
+- It runs on one server, so replacing a container causes a few seconds of
+  downtime.
+- The login token is kept in the browser's `localStorage`, where a script
+  injected into the page could read it.
+- Changing a password does not cancel tokens already issued. They expire within
+  an hour.
+- There are no database backups and no monitoring.
+
+## Background and credits
+
+This began as a hackathon project: take a given MERN application and do the
+DevOps work on a server lent by the organisers. That server has been switched
+off, so there is no live demo. A
+[recording from the hackathon](https://drive.google.com/drive/folders/1PTG5pkvtW6qDUqfMwOdmwO7SV-j5WHCA?usp=sharing)
+shows the original deployment.
+
+The application was based on Karan Jagtiani's
+[MERN Docker Production Boilerplate](https://github.com/KaranJagtiani/MERN-Docker-Production-Boilerplate).
+It has since been rewritten, and his copyright notice is kept in the
+[MIT licence](LICENSE).

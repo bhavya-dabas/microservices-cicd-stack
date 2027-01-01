@@ -1,0 +1,17 @@
+# Use with compose.yml. scripts/deploy.sh passes both files.
+services:
+  proxy:
+    ports: !override
+      - "80:8080"
+      - "443:8443"
+    build: !reset null
+    environment:
+      PROXY_MODE: https
+    volumes:
+      - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs:ro
+
+  frontend:
+    build: !reset null
+
+  backend:
+    build: !reset null
